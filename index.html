@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>地震避難小遊戲 - 中班</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+    background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .container {
+    max-width: 800px;
+    width: 100%;
+    background: #fff;
+    border-radius: 40px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    overflow: hidden;
+    padding: 30px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 32px;
+    color: #d35400;
+    margin-bottom: 10px;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 18px;
+    color: #888;
+    margin-bottom: 25px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 25px;
+    justify-content: center;
+  }
+  .tab {
+    padding: 12px 20px;
+    border-radius: 30px;
+    border: 3px solid #f39c12;
+    background: #fff;
+    font-size: 18px;
+    font-weight: bold;
+    color: #e67e22;
+    cursor: pointer;
+    transition: 0.3s;
+    font-family: inherit;
+  }
+  .tab:hover { background: #fef5e7; }
+  .tab.active {
+    background: #f39c12;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(243,156,18,0.4);
+  }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.4s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Common */
+  .game-area {
+    background: #fdf2e9;
+    border-radius: 30px;
+    padding: 30px 25px;
+    min-height: 380px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .game-title {
+    font-size: 26px;
+    font-weight: bold;
+    color: #e67e22;
+    margin-bottom: 8px;
+  }
+  .game-desc {
+    font-size: 16px;
+    color: #b0642a;
+    margin-bottom: 20px;
+  }
+  .btn {
+    padding: 16px 40px;
+    border: none;
+    border-radius: 50px;
+    font-size: 22px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.25s;
+    font-family: inherit;
+    margin: 6px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  }
+  .btn:hover {
+    transform: scale(1.06);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn-big { padding: 20px 50px; font-size: 28px; }
+  .btn-orange { background: #f39c12; color: #fff; }
+  .btn-green { background: #27ae60; color: #fff; }
+  .btn-blue { background: #2980b9; color: #fff; }
+  .btn-red { background: #e74c3c; color: #fff; }
+  .btn-purple { background: #8e44ad; color: #fff; }
+  .btn-grey { background: #95a5a6; color: #fff; }
+
+  .option-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    max-width: 450px;
+    margin: 10px 0;
+  }
+  .option-btn {
+    padding: 18px 10px;
+    border: 4px solid #e0e0e0;
+    border-radius: 20px;
+    font-size: 20px;
+    background: #fff;
+    cursor: pointer;
+    transition: 0.25s;
+    font-family: inherit;
+    font-weight: bold;
+  }
+  .option-btn:hover { border-color: #f39c12; transform: scale(1.03); }
+  .option-btn.correct {
+    border-color: #27ae60;
+    background: #d5f5e3;
+    transform: scale(1.05);
+  }
+  .option-btn.wrong {
+    border-color: #e74c3c;
+    background: #fadbd8;
+    animation: shake 0.4s;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+  .option-btn:disabled { opacity: 0.7; cursor: default; transform: none; }
+
+  .feedback {
+    font-size: 28px;
+    margin: 12px 0;
+    min-height: 50px;
+    font-weight: bold;
+  }
+  .feedback.ok { color: #27ae60; }
+  .feedback.fail { color: #e74c3c; }
+  .feedback.info { color: #2980b9; }
+
+  .step-indicator {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .step-dot {
+    width: 50px; height: 50px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: bold;
+    background: #e0e0e0; color: #aaa;
+    transition: 0.4s;
+  }
+  .step-dot.done { background: #27ae60; color: #fff; }
+  .step-dot.current { background: #f39c12; color: #fff; box-shadow: 0 0 0 5px rgba(243,156,18,0.3); }
+
+  .scene-box {
+    background: #fff;
+    border-radius: 24px;
+    padding: 25px;
+    margin: 10px 0;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.06);
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .scene-emoji { font-size: 72px; margin-bottom: 8px; }
+  .scene-text { font-size: 24px; font-weight: bold; color: #555; }
+
+  .result-screen { text-align: center; }
+  .result-emoji { font-size: 80px; }
+  .result-text { font-size: 28px; font-weight: bold; margin: 10px 0; color: #555; }
+
+  /* v2 location cards */
+  .location-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    width: 100%;
+    max-width: 500px;
+    margin: 10px 0;
+  }
+  .location-card {
+    padding: 20px 10px;
+    border-radius: 20px;
+    border: 4px solid #e0e0e0;
+    background: #fff;
+    cursor: pointer;
+    transition: 0.25s;
+    text-align: center;
+    font-family: inherit;
+  }
+  .location-card:hover { border-color: #f39c12; transform: scale(1.04); }
+  .location-card .loc-emoji { font-size: 48px; display: block; margin-bottom: 6px; }
+  .location-card .loc-label { font-size: 20px; font-weight: bold; color: #555; }
+  .location-card.safe {
+    border-color: #27ae60;
+    background: #d5f5e3;
+  }
+  .location-card.danger {
+    border-color: #e74c3c;
+    background: #fadbd8;
+  }
+  .location-card:disabled { opacity: 0.8; cursor: default; transform: none; }
+
+  .shake-scene {
+    animation: shakeScene 0.15s infinite;
+    background: #fef9e7;
+  }
+  @keyframes shakeScene {
+    0%,100% { transform: translate(0,0); }
+    20% { transform: translate(-4px,2px); }
+    40% { transform: translate(4px,-2px); }
+    60% { transform: translate(-3px,-1px); }
+    80% { transform: translate(3px,1px); }
+  }
+
+  .score-bar {
+    font-size: 20px;
+    color: #888;
+    margin-bottom: 10px;
+  }
+  .countdown {
+    font-size: 48px;
+    font-weight: bold;
+    color: #e74c3c;
+    margin: 10px 0;
+  }
+  .small-text { font-size: 16px; color: #aaa; margin-top: 10px; }
+
+  /* Reflection — large inline section */
+  .reflection-section {
+    text-align: center;
+    margin: 10px 0 20px;
+    padding: 20px 15px 15px;
+    background: linear-gradient(135deg, #fef5e7, #fdebd0);
+    border-radius: 28px;
+    border: 3px dashed #f39c12;
+    cursor: pointer;
+    transition: 0.3s;
+    user-select: none;
+  }
+  .reflection-section:hover {
+    background: linear-gradient(135deg, #fdebd0, #fce4c5);
+  }
+  .reflection-section .ri {
+    font-size: 160px;
+    display: block;
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+  .reflection-section .ri-author {
+    font-size: 28px;
+    font-weight: bold;
+    color: #d35400;
+  }
+  .reflection-section .ri-sub {
+    font-size: 22px;
+    color: #e67e22;
+    margin-top: 2px;
+  }
+  .reflection-section .ri-hint {
+    font-size: 18px;
+    color: #b0642a;
+    margin-top: 6px;
+  }
+  .reflection-section .ri-arrow {
+    display: inline-block;
+    transition: 0.3s;
+    font-size: 24px;
+  }
+  .reflection-section .ri-arrow.open {
+    transform: rotate(180deg);
+  }
+  .reflection-body {
+    display: none;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 2px solid #f5cba7;
+    text-align: left;
+    animation: fadeIn 0.4s;
+  }
+  .reflection-body.open { display: block; }
+  .reflection-body .rb-author {
+    font-size: 22px;
+    font-weight: bold;
+    color: #d35400;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .reflection-body .rb-content {
+    font-size: 20px;
+    line-height: 2;
+    color: #444;
+  }
+  .reflection-body .rb-content p {
+    margin-bottom: 12px;
+  }
+  @media (max-width: 600px) {
+    .reflection-section .ri { font-size: 100px; }
+    .reflection-section .ri-author { font-size: 20px; }
+    .reflection-body .rb-content { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🧸 地震避難小遊戲</h1>
+  <p class="subtitle">中班小朋友一起學地震安全 🏃‍♂️💨</p>
+
+  <div class="reflection-section" onclick="toggleReflection()">
+    <span class="ri">✨</span>
+    <div class="ri-author">製作人：葉亭誼 81410312</div>
+    <div class="ri-sub">心 得</div>
+    <div class="ri-hint">👆 點擊展開 <span class="ri-arrow" id="refArrow">▼</span></div>
+    <div class="reflection-body" id="refBody">
+      <div class="rb-author">📖 製作人：葉亭誼 81410312 的心得</div>
+      <div class="rb-content">
+        <p>這學期我們上了一堂非常特別的課——學習如何善用 AI 來製作圖片和架設網站。剛開始我對 AI 的印象只停留在聊天對話或濾鏡特效，從沒想過它竟然能幫我完成這麼多事情。老師一步一步帶著我們從最基礎的概念開始，慢慢探索 AI 在數位創作上的應用，我才真正感受到這項工具的力量。</p>
+        <p>首先是 AI 繪圖。老師教我們如何下達有效的「提示詞」，也就是用文字告訴 AI 我們想要什麼樣的圖片。一開始我寫的指令很模糊，比如「畫一個小孩躲地震」，結果出來的圖和我想的完全不同。後來我學會要描述得更清楚——人物穿什麼衣服、背景是教室還是家裡、要用什麼顏色和光線。當我終於生成出一張完全符合心中畫面的地震避難插圖時，我真的超級開心！原來不用會畫畫，也能創作出屬於自己的作品。</p>
+        <p>接著是網頁製作。這對我來說完全是全新的挑戰，因為我從來沒有寫過程式。但老師用很簡單的方式教我們 HTML 的基本結構，再搭配 AI 的協助，讓我能一邊學一邊做出真正的網頁。我學會了怎麼排按鈕、怎麼選擇適合小朋友的顏色、怎麼讓點選按鈕時出現對或錯的回饋。當我把三個地震遊戲——避難三步驟、哪裡最安全、地震小考驗——放在同一個網頁，並用分頁切換的方式呈現時，我一個一個測試，看著它們在瀏覽器上順利運作，心裡真的好感動。</p>
+        <p>過程中當然也遇到不少困難。例如我發現按鈕如果不夠大，小朋友會很難點到；文字如果太長，中班孩子會看不懂。這些細節讓我體會到，設計一個好的數位教材，不只是把功能做出來而已，而是要站在使用者的角度不斷思考。每解決一個問題，我對程式和 AI 的信心就增加一些。</p>
+        <p>這堂課讓我明白，AI 不是取代人類的可怕科技，而是幫助我們做到更多事的工具。它讓一個不會畫畫的人也能產出美麗的插圖，讓一個沒寫過程式的人也能做出互動網站。未來如果有機會，我希望把這些技能用在真實的教學中，為小朋友設計更多好玩又有意義的學習遊戲。謝謝老師的用心教導，也謝謝 AI 帶給我這段收穫滿滿的學習旅程！</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="v1">🎯 避難三步驟</button>
+    <button class="tab" data-tab="v2">🏠 哪裡最安全</button>
+    <button class="tab" data-tab="v3">🧩 地震小考驗</button>
+  </div>
+
+  <!-- ==================== V1 ==================== -->
+  <div class="panel active" id="panel-v1">
+    <div class="game-area">
+      <div class="game-title">🎯 避難三步驟</div>
+      <div class="game-desc">地震來了！照順序點選正確的避難動作</div>
+
+      <div class="step-indicator" id="v1-steps">
+        <div class="step-dot current">1</div>
+        <div class="step-dot">2</div>
+        <div class="step-dot">3</div>
+      </div>
+
+      <div class="scene-box" id="v1-scene">
+        <div class="scene-emoji" id="v1-emoji">🏃</div>
+        <div class="scene-text" id="v1-text">地震來了！先做哪一步？</div>
+      </div>
+
+      <div class="feedback" id="v1-feedback"></div>
+
+      <div id="v1-actions">
+        <button class="btn btn-blue" onclick="v1Choose('duck')">🪑 蹲下來</button>
+        <button class="btn btn-orange" onclick="v1Choose('cover')">🛡️ 掩護頭</button>
+        <button class="btn btn-green" onclick="v1Choose('hold')">🤝 抓穩</button>
+      </div>
+
+      <div id="v1-done" style="display:none">
+        <div class="result-screen">
+          <div class="result-emoji">🌟</div>
+          <div class="result-text" id="v1-result-text">你成功了！</div>
+          <button class="btn btn-green btn-big" onclick="v1Reset()">🔄 再玩一次</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== V2 ==================== -->
+  <div class="panel" id="panel-v2">
+    <div class="game-area">
+      <div class="game-title">🏠 哪裡最安全</div>
+      <div class="game-desc">地震時，點選安全的地方，避開危險的地方！</div>
+
+      <div class="score-bar" id="v2-score">🏆 得分：0</div>
+
+      <div class="scene-box" id="v2-scene">
+        <div class="scene-emoji" id="v2-location-emoji">🏢</div>
+        <div class="scene-text" id="v2-location-text">這裡安全嗎？</div>
+      </div>
+
+      <div class="location-grid" id="v2-options"></div>
+      <div class="feedback" id="v2-feedback"></div>
+
+      <div id="v2-controls">
+        <button class="btn btn-blue btn-big" onclick="v2NextRound()">▶️ 下一題</button>
+      </div>
+
+      <div id="v2-done" style="display:none">
+        <div class="result-screen">
+          <div class="result-emoji">🏆</div>
+          <div class="result-text" id="v2-result-text">好棒！</div>
+          <button class="btn btn-green btn-big" onclick="v2Reset()">🔄 再玩一次</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== V3 ==================== -->
+  <div class="panel" id="panel-v3">
+    <div class="game-area">
+      <div class="game-title">🧩 地震小考驗</div>
+      <div class="game-desc">選出正確答案，看看你多了解地震安全！</div>
+
+      <div class="score-bar" id="v3-score">✅ 0 / 5</div>
+      <div id="v3-content">
+        <div class="scene-box" id="v3-scene">
+          <div class="scene-emoji" id="v3-emoji">🤔</div>
+          <div class="scene-text" id="v3-question">問題</div>
+        </div>
+        <div class="option-grid" id="v3-options"></div>
+        <div class="feedback" id="v3-feedback"></div>
+        <button class="btn btn-blue" id="v3-next" style="display:none" onclick="v3Next()">▶️ 下一題</button>
+      </div>
+
+      <div id="v3-done" style="display:none">
+        <div class="result-screen">
+          <div class="result-emoji" id="v3-final-emoji">🎉</div>
+          <div class="result-text" id="v3-final-text">你答對了 0 題！</div>
+          <button class="btn btn-green btn-big" onclick="v3Reset()">🔄 再玩一次</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="small-text">💡 點擊上方分頁切換三種遊戲</p>
+</div>
+
+<script>
+// ============ Reflection toggle ============
+function toggleReflection() {
+  const body = document.getElementById('refBody');
+  const arrow = document.getElementById('refArrow');
+  body.classList.toggle('open');
+  arrow.classList.toggle('open');
+}
+
+// ============ Tab switching ============
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    this.classList.add('active');
+    document.getElementById('panel-' + this.dataset.tab).classList.add('active');
+  });
+});
+
+// ============ V1: 避難三步驟 ============
+const V1_STEPS = [
+  { id: 'duck', emoji: '🪑', text: '蹲下來 — 降低重心！', action: '蹲下來' },
+  { id: 'cover', emoji: '🛡️', text: '掩護頭部 — 保護要害！', action: '掩護頭部' },
+  { id: 'hold', emoji: '🤝', text: '抓穩 — 直到地震結束！', action: '抓穩別動' }
+];
+let v1Step = 0;
+let v1Failed = false;
+
+function v1Choose(action) {
+  if (v1Failed) return;
+  const fb = document.getElementById('v1-feedback');
+  const dots = document.querySelectorAll('#v1-steps .step-dot');
+
+  if (action === V1_STEPS[v1Step].id) {
+    fb.className = 'feedback ok';
+    fb.textContent = '✅ 正確！' + V1_STEPS[v1Step].action;
+    dots[v1Step].className = 'step-dot done';
+    document.getElementById('v1-emoji').textContent = V1_STEPS[v1Step].emoji;
+    document.getElementById('v1-text').textContent = V1_STEPS[v1Step].text;
+
+    // Shake briefly
+    document.getElementById('v1-scene').classList.add('shake-scene');
+    setTimeout(() => document.getElementById('v1-scene').classList.remove('shake-scene'), 500);
+
+    v1Step++;
+    if (v1Step >= V1_STEPS.length) {
+      setTimeout(v1Win, 600);
+    } else {
+      dots[v1Step].className = 'step-dot current';
+      // Update prompt
+      const prompts = ['先做哪一步？', '接下來做什麼？', '最後一步是什麼？'];
+      document.getElementById('v1-text').textContent = prompts[v1Step] || '下一步？';
+      setTimeout(() => { fb.textContent = ''; fb.className = 'feedback'; }, 1200);
+    }
+  } else {
+    v1Failed = true;
+    fb.className = 'feedback fail';
+    fb.textContent = '❌ 不對喔，再想想！';
+    document.getElementById('v1-scene').classList.add('shake-scene');
+    setTimeout(() => {
+      document.getElementById('v1-scene').classList.remove('shake-scene');
+      v1Failed = false;
+      fb.textContent = '';
+      fb.className = 'feedback';
+    }, 1000);
+  }
+}
+
+function v1Win() {
+  document.getElementById('v1-scene').classList.remove('shake-scene');
+  document.getElementById('v1-actions').style.display = 'none';
+  document.getElementById('v1-done').style.display = 'block';
+  document.getElementById('v1-result-text').textContent = '🎊 你好棒！地震避難三步驟都記住了！';
+}
+
+function v1Reset() {
+  v1Step = 0;
+  v1Failed = false;
+  document.getElementById('v1-actions').style.display = 'block';
+  document.getElementById('v1-done').style.display = 'none';
+  document.getElementById('v1-feedback').textContent = '';
+  document.getElementById('v1-feedback').className = 'feedback';
+  document.querySelectorAll('#v1-steps .step-dot').forEach((d,i) => {
+    d.className = i === 0 ? 'step-dot current' : 'step-dot';
+  });
+  document.getElementById('v1-emoji').textContent = '🏃';
+  document.getElementById('v1-text').textContent = '地震來了！先做哪一步？';
+}
+
+// ============ V2: 哪裡最安全 ============
+const V2_QUESTIONS = [
+  {
+    emoji: '🏢', text: '地震時在教室裡',
+    options: [
+      { label: '躲在桌子下', emoji: '🪑', safe: true },
+      { label: '站在窗戶旁', emoji: '🪟', safe: false },
+      { label: '躲在牆角', emoji: '🧱', safe: true },
+      { label: '跑出教室外', emoji: '🚪', safe: false }
+    ]
+  },
+  {
+    emoji: '🏠', text: '地震時在家裡',
+    options: [
+      { label: '躲在堅固桌子下', emoji: '🪑', safe: true },
+      { label: '站在書櫃旁邊', emoji: '📚', safe: false },
+      { label: '躲在沙發旁', emoji: '🛋️', safe: true },
+      { label: '站在吊燈下面', emoji: '💡', safe: false }
+    ]
+  },
+  {
+    emoji: '🌳', text: '地震時在戶外',
+    options: [
+      { label: '跑到空曠處', emoji: '🏞️', safe: true },
+      { label: '站在大樹下', emoji: '🌲', safe: false },
+      { label: '蹲在空地上', emoji: '⬜', safe: true },
+      { label: '靠近建築物', emoji: '🏗️', safe: false }
+    ]
+  },
+  {
+    emoji: '🛒', text: '地震時在商店',
+    options: [
+      { label: '躲在貨架旁', emoji: '📦', safe: true },
+      { label: '站在玻璃櫃前', emoji: '🪞', safe: false },
+      { label: '靠近大柱子', emoji: '🏛️', safe: true },
+      { label: '站在門口看', emoji: '🚪', safe: false }
+    ]
+  }
+];
+
+let v2Round = 0;
+let v2Score = 0;
+let v2Locked = false;
+
+function v2LoadRound() {
+  v2Locked = false;
+  const q = V2_QUESTIONS[v2Round];
+  document.getElementById('v2-location-emoji').textContent = q.emoji;
+  document.getElementById('v2-location-text').textContent = q.text;
+  document.getElementById('v2-score').textContent = '🏆 得分：' + v2Score;
+  document.getElementById('v2-controls').style.display = 'none';
+  document.getElementById('v2-done').style.display = 'none';
+
+  const container = document.getElementById('v2-options');
+  container.innerHTML = '';
+  const fb = document.getElementById('v2-feedback');
+  fb.textContent = '';
+  fb.className = 'feedback';
+
+  // Shuffle options
+  const shuffled = [...q.options].sort(() => Math.random() - 0.5);
+  shuffled.forEach((opt, i) => {
+    const card = document.createElement('button');
+    card.className = 'location-card';
+    card.innerHTML = '<span class="loc-emoji">' + opt.emoji + '</span><span class="loc-label">' + opt.label + '</span>';
+    card.dataset.safe = opt.safe;
+    card.onclick = () => v2Click(card, opt.safe);
+    container.appendChild(card);
+  });
+}
+
+function v2Click(card, safe) {
+  if (v2Locked) return;
+  v2Locked = true;
+  const fb = document.getElementById('v2-feedback');
+
+  if (safe) {
+    card.className = 'location-card safe';
+    fb.className = 'feedback ok';
+    fb.textContent = '✅ 安全！做得真好！';
+    v2Score++;
+    document.getElementById('v2-score').textContent = '🏆 得分：' + v2Score;
+  } else {
+    card.className = 'location-card danger';
+    fb.className = 'feedback fail';
+    fb.textContent = '❌ 這裡危險喔！要躲到安全的地方！';
+  }
+  // Disable all
+  document.querySelectorAll('#v2-options .location-card').forEach(c => c.disabled = true);
+
+  setTimeout(() => {
+    v2Round++;
+    if (v2Round >= V2_QUESTIONS.length) {
+      document.getElementById('v2-done').style.display = 'block';
+      const t = v2Score >= 3 ? '🎉 太厲害了！你知道哪裡安全了！' :
+                v2Score >= 2 ? '👍 不錯喔！繼續加油！' : '💪 再練習一次就會更棒！';
+      document.getElementById('v2-result-text').textContent = t;
+      document.getElementById('v2-controls').style.display = 'none';
+    } else {
+      document.getElementById('v2-controls').style.display = 'block';
+    }
+  }, 1200);
+}
+
+function v2NextRound() { v2LoadRound(); }
+
+function v2Reset() {
+  v2Round = 0;
+  v2Score = 0;
+  document.getElementById('v2-done').style.display = 'none';
+  document.getElementById('v2-controls').style.display = 'none';
+  v2LoadRound();
+}
+
+// ============ V3: 地震小考驗 ============
+const V3_QUESTIONS = [
+  {
+    emoji: '🤔',
+    question: '地震來了，第一步要做什麼？',
+    options: ['蹲下來', '往外跑', '打電話', '看電視'],
+    answer: 0
+  },
+  {
+    emoji: '🛡️',
+    question: '蹲下後要做什麼？',
+    options: ['閉上眼睛', '保護頭部', '站起來', '喝水'],
+    answer: 1
+  },
+  {
+    emoji: '🪟',
+    question: '地震時，哪個地方最危險？',
+    options: ['桌子下', '窗戶旁', '牆角', '柱子旁'],
+    answer: 1
+  },
+  {
+    emoji: '🎒',
+    question: '地震包包裡要放什麼？',
+    options: ['玩具', '零食', '手電筒和水', '漫畫書'],
+    answer: 2
+  },
+  {
+    emoji: '📞',
+    question: '地震後應該怎麼做？',
+    options: ['繼續玩', '聽老師或爸媽的話', '自己出門', '大聲哭鬧'],
+    answer: 1
+  },
+  {
+    emoji: '🛌',
+    question: '晚上睡覺地震了怎麼辦？',
+    options: ['繼續睡', '用枕頭保護頭', '開燈跑出去', '躲進衣櫃'],
+    answer: 1
+  },
+  {
+    emoji: '🏊',
+    question: '在浴室地震怎麼辦？',
+    options: ['繼續洗澡', '蹲在浴缸旁保護頭', '開門衝出去', '照鏡子'],
+    answer: 1
+  },
+  {
+    emoji: '🧓',
+    question: '和家人一起時地震了怎麼辦？',
+    options: ['自己先跑', '跟著家人一起避難', '躲起來不說話', '推開別人'],
+    answer: 1
+  }
+];
+
+let v3Index = 0;
+let v3Correct = 0;
+let v3Answered = false;
+
+function v3Shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let v3Order = [];
+
+function v3Load() {
+  v3Answered = false;
+  document.getElementById('v3-done').style.display = 'none';
+  document.getElementById('v3-content').style.display = 'block';
+
+  const fb = document.getElementById('v3-feedback');
+  fb.textContent = '';
+  fb.className = 'feedback';
+  document.getElementById('v3-next').style.display = 'none';
+
+  const q = V3_QUESTIONS[v3Index];
+  document.getElementById('v3-emoji').textContent = q.emoji;
+  document.getElementById('v3-question').textContent = q.question;
+  document.getElementById('v3-score').textContent = '✅ ' + v3Correct + ' / ' + V3_QUESTIONS.length;
+
+  const container = document.getElementById('v3-options');
+  container.innerHTML = '';
+
+  // Shuffle options but track which index is correct
+  v3Order = v3Shuffle(q.options.map((text, i) => ({ text, origIdx: i })));
+  v3Order.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt.text;
+    btn.dataset.correct = opt.origIdx === q.answer ? 'true' : 'false';
+    btn.onclick = () => v3Click(btn);
+    container.appendChild(btn);
+  });
+}
+
+function v3Click(btn) {
+  if (v3Answered) return;
+  v3Answered = true;
+  const fb = document.getElementById('v3-feedback');
+  const allBtns = document.querySelectorAll('#v3-options .option-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  const isCorrect = btn.dataset.correct === 'true';
+
+  if (isCorrect) {
+    btn.className = 'option-btn correct';
+    fb.className = 'feedback ok';
+    fb.textContent = '✅ 答對了！好棒！';
+    v3Correct++;
+    document.getElementById('v3-score').textContent = '✅ ' + v3Correct + ' / ' + V3_QUESTIONS.length;
+  } else {
+    btn.className = 'option-btn wrong';
+    fb.className = 'feedback fail';
+    fb.textContent = '❌ 再想想喔！';
+    // Highlight correct answer
+    allBtns.forEach(b => {
+      if (b.dataset.correct === 'true') b.className = 'option-btn correct';
+    });
+  }
+
+  setTimeout(() => {
+    v3Index++;
+    if (v3Index >= V3_QUESTIONS.length) {
+      v3ShowFinal();
+    } else {
+      document.getElementById('v3-next').style.display = 'inline-block';
+    }
+  }, 800);
+}
+
+function v3Next() {
+  document.getElementById('v3-next').style.display = 'none';
+  v3Load();
+}
+
+function v3ShowFinal() {
+  document.getElementById('v3-content').style.display = 'none';
+  document.getElementById('v3-done').style.display = 'block';
+  const total = V3_QUESTIONS.length;
+  let emoji, text;
+  if (v3Correct === total) {
+    emoji = '🏆'; text = '全部答對！你是地震小達人！';
+  } else if (v3Correct >= total * 0.75) {
+    emoji = '🌟'; text = '好聰明！你答對了 ' + v3Correct + ' 題！';
+  } else if (v3Correct >= total * 0.5) {
+    emoji = '👍'; text = '不錯喔！答對了 ' + v3Correct + ' 題，再練習會更棒！';
+  } else {
+    emoji = '💪'; text = '繼續加油！答對了 ' + v3Correct + ' 題，多看幾次就記住了！';
+  }
+  document.getElementById('v3-final-emoji').textContent = emoji;
+  document.getElementById('v3-final-text').textContent = text;
+}
+
+function v3Reset() {
+  v3Index = 0;
+  v3Correct = 0;
+  v3Answered = false;
+  v3Load();
+}
+
+// ============ Init ============
+document.addEventListener('DOMContentLoaded', () => {
+  v1Reset();
+  v2LoadRound();
+  v3Load();
+});
+</script>
+
+</body>
+</html>
